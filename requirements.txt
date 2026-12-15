@@ -7,3 +7,4 @@ jupyter
 streamlit
 joblib
 pillow
+scikit-learn==1.9.1
