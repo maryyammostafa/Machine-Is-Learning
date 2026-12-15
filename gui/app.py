@@ -1,16 +1,16 @@
-
 from pathlib import Path
 import sys
 import joblib
 import pandas as pd
 import streamlit as st
-from part_c_text.preprocessing.text_cleaning import clean_arabic_text
 import numpy as np
 import cv2
 from skimage.feature import hog
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from part_c_text.preprocessing.text_cleaning import clean_arabic_text
 
 from part_a_numerical.preprocessing.preprocessing import (
     load_data,
@@ -44,10 +44,6 @@ if model_choice == "Numerical Prediction":
 
     st.header("Car Price Prediction")
     st.write("Enter the car information below:")
-
-    #lr_path = ROOT / "models/numerical/linear_regression.joblib"
-    #lr_bundle = joblib.load(lr_path)
-    #lr_model = lr_bundle["model"]
 
     manufacturers = sorted(df["Manufacturer"].dropna().unique())
     categories = sorted(df["Category"].dropna().unique())
@@ -215,15 +211,8 @@ if model_choice == "Numerical Prediction":
 
             processed_input = clean_data(input_data)
 
-            #lr_prediction = lr_model.predict(processed_input)[0]
-
             st.divider()
             st.subheader("Prediction Results")
-
-            #st.metric(
-            #    "Linear Regression Predicted Price",
-            #    f"{max(0, lr_prediction):,.2f}"
-            #)
 
             knn_path = ROOT / "models/knn/knn_model.pkl"
             knn_prep_path = ROOT / "models/knn/knn_preprocessor.pkl"
@@ -312,7 +301,6 @@ elif model_choice == "Image Classification":
                         cv2.COLOR_BGR2RGB
                     )
 
-                    # Resize image
                     resized = cv2.resize(
                         img_rgb,
                         tuple(img_size)
@@ -365,8 +353,6 @@ elif model_choice == "Image Classification":
             )
 
 
-
-
 elif model_choice == "Text Classification":
 
     st.header("Arabic News Classification")
@@ -388,35 +374,64 @@ elif model_choice == "Text Classification":
 
             st.warning("Please enter some text first.")
 
+        elif len(user_text.split()) < 5:
+
+            st.warning(
+                "The text is too short. "
+                "Please enter a longer news article."
+            )
+
         else:
 
             model_path = ROOT / "models/text/arabic_news_pipeline.pkl"
 
             if model_path.exists():
 
-                text_model = joblib.load(model_path)
+                try:
 
-                cleaned_text = clean_arabic_text(user_text)
+                    bundle = joblib.load(model_path)
 
-                if not cleaned_text.strip():
+                    text_model = bundle["model"]
+                    rejection_threshold = bundle["rejection_threshold"]
 
-                    st.warning(
-                        "The entered text is empty after cleaning."
-                    )
+                    cleaned_text = clean_arabic_text(user_text)
 
-                else:
+                    if not cleaned_text.strip():
 
-                    prediction = text_model.predict(
-                        [cleaned_text]
-                    )[0]
+                        st.warning(
+                            "The entered text is empty after cleaning."
+                        )
 
-                    st.divider()
+                    else:
 
-                    st.subheader("Classification Result")
+                        prediction = text_model.predict(
+                            [cleaned_text]
+                        )[0]
 
-                    st.success(
-                        f"Predicted Category: {prediction}"
-                    )
+                        scores = text_model.decision_function([cleaned_text])[0]
+
+                        top_two_scores = np.sort(scores)[-2:]
+                        margin = top_two_scores[-1] - top_two_scores[-2]
+
+                        st.divider()
+                        st.subheader("Classification Result")
+
+                        if margin < rejection_threshold:
+
+                            st.warning(
+                                "Unable to classify this text reliably. "
+                                "Please provide a clearer or more detailed article."
+                            )
+
+                        else:
+
+                            st.success(
+                                f"Predicted Category: {prediction}"
+                            )
+
+                except Exception as e:
+
+                    st.error(f"Prediction Error: {e}")
 
             else:
 
