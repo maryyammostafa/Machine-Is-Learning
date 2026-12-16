@@ -235,3 +235,7 @@ part_c_text/data/SANAD/
 
 # Ignore processed text dataset
 part_c_text/results/prepared_data/
+
+# Keep Part C results directory structure
+!part_c_text/results/prepared_data/
+!part_c_text/results/prepared_data/.gitkeep
