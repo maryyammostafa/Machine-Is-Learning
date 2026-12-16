@@ -7,4 +7,6 @@ jupyter
 streamlit
 joblib
 pillow
-scikit-learn==1.9.1
+opencv-python
+scikit-image
+scipy
